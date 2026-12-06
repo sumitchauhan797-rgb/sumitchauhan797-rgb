@@ -112,13 +112,13 @@ graph TD
     CON_MG --> CON_RG[Connectivity RG: Hub VNet, VPN GW, Firewall, Bastion]
     MGT_MG --> MGT_RG[Management RG: Azure Monitor, Log Analytics Workspaces]
 
-    LZM --> DEV_SUB[Dev Subscription]
-    LZM --> TEST_SUB[Test Subscription]
-    LZM --> UAT_SUB[UAT Subscription]
+    LZM --> NONPROD_SUB[Non-Prod Subscription]
+    LZM --> PROD_SUB[Prod Subscription]
 
-    DEV_SUB --> DEV_RG[Dev RG: Spoke VNet, VMs, LB/AppGW]
-    TEST_SUB --> TEST_RG[Test RG: Spoke VNet, VMs, LB/AppGW]
-    UAT_SUB --> UAT_RG[UAT RG: Spoke VNet, VMs, LB/AppGW]
+    NONPROD_SUB --> DEV_RG[Dev RG: Spoke VNet, VMs, LB/AppGW]
+    NONPROD_SUB --> TEST_RG[Test RG: Spoke VNet, VMs, LB/AppGW]
+    NONPROD_SUB --> UAT_RG[UAT RG: Spoke VNet, VMs, LB/AppGW]
+    PROD_SUB --> PROD_RG[Prod RG: Spoke VNet, VMs, LB/AppGW]
 
     DEC --> DEC_UAT[Decommissioned UAT Subscription]
 ```
@@ -126,7 +126,7 @@ graph TD
 | Management Group | Purpose | Key Subscriptions / Services | Governance Boundary |
 | :--- | :--- | :--- | :--- |
 | **Platform MG** | Shared foundational services | Identity, Connectivity, Management | Strict central platform team RBAC |
-| **Landing Zone MG** | Application & workload hosting | `Dev`, `Test`, `UAT` Subscriptions | Environment-scoped RBAC & Policy |
+| **Landing Zone MG** | Application & workload hosting | `Non-Prod` (`Dev`, `Test`, `UAT`) & `Prod` Subscriptions | Environment-scoped RBAC & Policy |
 | **Sandbox MG** | Experimentation & POCs | `Sandbox` Subscription (`POC` RG) | Isolated from corporate Hub VNet |
 | **Decommissioned MG** | Retired workloads & audit hold | Decommissioned `UAT` Subscription | Read-only / pending deletion |
 
@@ -146,9 +146,11 @@ flowchart LR
     AZFW --> DEV_SPK[Dev Spoke VNet - VMs & LB]
     AZFW --> TEST_SPK[Test Spoke VNet - VMs & LB]
     AZFW --> UAT_SPK[UAT Spoke VNet - VMs & LB]
+    AZFW --> PROD_SPK[Prod Spoke VNet - VMs & LB]
     BASTION -.-> DEV_SPK
     BASTION -.-> TEST_SPK
     BASTION -.-> UAT_SPK
+    BASTION -.-> PROD_SPK
 ```
 
 - **Hub VNet:** Central transit network hosting **VPN Gateway**, **Azure Firewall**, and **Azure Bastion**.
@@ -170,10 +172,11 @@ flowchart LR
 
 Workloads follow a structured promotion and retirement lifecycle across Management Groups:
 1. **POC (`Sandbox MG`):** Rapid prototyping in isolated Sandbox subscription.
-2. **Dev (`Landing Zone MG`):** Initial integration with Spoke VNet and shared platform services.
-3. **Test (`Landing Zone MG`):** Validation, security scanning, and performance testing.
-4. **UAT (`Landing Zone MG`):** Pre-production user acceptance testing.
-5. **Retirement (`Decommissioned MG`):** Controlled subscription offboarding and resource cleanup.
+2. **Dev (`Landing Zone MG - Non-Prod`):** Initial integration with Spoke VNet and shared platform services.
+3. **Test (`Landing Zone MG - Non-Prod`):** Validation, security scanning, and performance testing.
+4. **UAT (`Landing Zone MG - Non-Prod`):** Pre-production user acceptance testing.
+5. **Prod (`Landing Zone MG - Prod`):** Production workload deployment with strict change-control, HA, and SLA enforcement.
+6. **Retirement (`Decommissioned MG`):** Controlled subscription offboarding and resource cleanup.
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:0A1120,50:A78BFA,100:0A1120&height=2" width="100%" />
 
